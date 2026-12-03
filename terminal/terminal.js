@@ -11,7 +11,7 @@
   const owner = new Map();    // any element id inside a note -> node
   const files = [];           // every file node, in book order
   const hist = [];
-  let hIdx = 0, cwd = root, current = null, quizQ = null, questions = [], updated = "";
+  let pending = null, hIdx = 0, cwd = root, current = null, quizQ = null, questions = [], updated = "";
 
   // ---------- output helpers ----------
   function line(html, cls = "") {
@@ -278,6 +278,10 @@
     see.className = "see";
     see.innerHTML = [prev && `← ${fileLink(prev, prev.name)}`, next && `${fileLink(next, next.name)} →`].filter(Boolean).join("   ·   ");
     art.appendChild(see);
+    // A note replaces what is on screen, so the screen always shows the file selected in the tree.
+    out.innerHTML = "";
+    echo(pending || "cat " + n.path.replace("~/notes/", ""));
+    pending = null;
     out.appendChild(art);
     history.replaceState(null, "", "#" + n.id);
     document.title = `${n.title} — dev-reminders`;
@@ -305,10 +309,20 @@
     hist.push(text); hIdx = hist.length;
     const [c, ...args] = text.split(/\s+/);
     const fn = C[c.toLowerCase()];
-    echo(text);
+    const opens = ["cat", "open", "less", "more", "answer", "next", "prev"].includes(c.toLowerCase());
+    if (!opens || !fn) echo(text);
     if (!fn) { line(`<span class="c-red">zsh: command not found: ${esc(c)}</span> <span class="c-muted">(try</span> <span class="link" data-run="help">help</span><span class="c-muted">)</span>`); scrollEnd(); return; }
+    const before = out.lastChild;
+    if (opens) pending = text;
     fn(args);
-    if (!out.lastElementChild.classList.contains("note")) scrollEnd();
+    if (pending) {   // nothing was opened (an error, a directory listing): put the command above its output
+      const d = document.createElement("div");
+      d.className = "ln echo";
+      d.innerHTML = `<span class="arrow">➜</span> <span class="cwd">${esc(cwd.path)}</span> ${esc(pending)}`;
+      out.insertBefore(d, before ? before.nextSibling : out.firstChild);
+      pending = null;
+    }
+    if (!out.lastElementChild || !out.lastElementChild.classList.contains("note")) scrollEnd();
   }
 
   function complete() {
