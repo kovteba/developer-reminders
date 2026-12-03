@@ -14,8 +14,6 @@
 
     <modules>
         <module>design-patterns</module>
-        <module>java</module>
-        <module>spring</module>
     </modules>
 
 </project>

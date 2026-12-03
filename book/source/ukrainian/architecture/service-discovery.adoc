@@ -1,4 +1,4 @@
-ifndef::imagesdir[:imagesdir: ../../imgs]
+ifndef::imagesdir[:imagesdir: source/imgs/]
 
 [#service-discovery]
 === Service Discovery
@@ -54,7 +54,7 @@ Spring Cloud з Eureka + Ribbon автоматично знайде IP.
 * Потрібно оновлювати всі клієнти при зміні логіки.
 
 [[server-side-discovery]]
-*Server-side discovery* (серверне виявлення) — це підхід до Service Discovery, при якому клієнтський сервіс звертається до проміжного проксі або шлюзу, а цей проміжний компонент самостійно виконує запит до сервісного реєстру та переспрямовує запит до потрібного інсансу сервісу. У цьому випадку клієнт не має прямого доступу до сервісного реєстру і не відповідає за вибір інстансу. Прикладами систем, які використовують server-side discovery, є Kubernetes (через kube-proxy і DNS), Envoy та Istio.
+*Server-side discovery* (серверне виявлення) — це підхід до Service Discovery, при якому клієнтський сервіс звертається до проміжного проксі або шлюзу, а цей проміжний компонент самостійно виконує запит до сервісного реєстру та переспрямовує запит до потрібного інс��ансу сервісу. У цьому випадку клієнт не має прямого доступу до сервісного реєстру і не відповідає за вибір інстансу. Прикладами систем, які використовують server-side discovery, є Kubernetes (через kube-proxy і DNS), Envoy та Istio.
 
 [[server-side-discovery-how-it-works]]
 Як працює *Server-side discovery*:
@@ -216,42 +216,88 @@ Service Discovery відповідає двом з 2 властивостей <<
 * *Health Checks*: механізми перевірки стану інстансів сервісів, які гарантують, що клієнти взаємодіють лише з працездатними інстансами;
 * *Інтерфейс доступу (DNS або API)*: спосіб, через який клієнти отримують інформацію про доступні сервіси (наприклад, через DNS-імена або REST/gRPC API).
 
-// TODO Service Discovery
-// ✅ 4. Service Discovery vs API Gateway vs Service Mesh
-// Компонент	Основна функція
-// Service Discovery	Знаходить інстанси сервісів
-// API Gateway	Виступає єдиною точкою входу для клієнтів
-// Service Mesh	Контролює трафік між сервісами на рівні L7 (часто в тандемі з discovery)
-//
-// ✅ 5. Failure Scenarios & Resilience
-// •	Що буде, якщо зникне весь кластер Consul?
-// •	Як Kubernetes відновлює DNS CoreDNS pod?
-// •	Як будувати circuit breakers, retries, timeouts при використанні Service Discovery?
-//
-// ✅ 6. Роль DNS у Service Discovery
-// •	Чим DNS-базований discovery відрізняється від API?
-// •	Що таке SRV-записи? Як працює dnsRoundRobin?
-// •	TTL-залежна кешованість: потенційна проблема в stale-записах
-//
-// ✅ 7. Безпека Discovery
-// •	Хто може реєструвати сервіси?
-// •	Може зловмисник зареєструвати фейковий auth-service?
-// •	Як захистити доступ до Registry? (mTLS, ACL, JWT)
-//
-// ✅ 8. Інструменти з досвідом використання
-// Інструмент	Що треба знати
-// Consul	ACL, DNS, health checks, sync modes
-// Eureka	Self-preservation mode, client cache
-// Kubernetes	CoreDNS, headless services, SRV-записи
-// Zookeeper	ZNode, ephemeral nodes, leader election
-//
-// ✅ 9. Класичні питання з інтерв’ю
-// •	Поясни різницю між client-side і server-side discovery.
-// •	Як ти реалізуєш zero-downtime deployment, якщо IP змінюється?
-// •	Що буде, якщо один з інстансів сервісу не працює, але ще зареєстрований?
-// •	Чим Kubernetes service discovery відрізняється від Eureka/Consul?
 
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+✅ 4. Service Discovery vs API Gateway vs Service Mesh
+
+Компонент	Основна функція
+Service Discovery	Знаходить інстанси сервісів
+API Gateway	Виступає єдиною точкою входу для клієнтів
+Service Mesh	Контролює трафік між сервісами на рівні L7 (часто в тандемі з discovery)
+
+➡️ Поясни, чому Service Mesh (наприклад, Istio, Linkerd) не замінює, а доповнює Service Discovery.
+
+⸻
+
+✅ 5. Failure Scenarios & Resilience
+•	Що буде, якщо зникне весь кластер Consul?
+•	Як Kubernetes відновлює DNS CoreDNS pod?
+•	Як будувати circuit breakers, retries, timeouts при використанні Service Discovery?
+
+⸻
+
+✅ 6. Роль DNS у Service Discovery
+•	Чим DNS-базований discovery відрізняється від API?
+•	Що таке SRV-записи? Як працює dnsRoundRobin?
+•	TTL-залежна кешованість: потенційна проблема в stale-записах
+
+⸻
+
+✅ 7. Безпека Discovery
+•	Хто може реєструвати сервіси?
+•	Може зловмисник зареєструвати фейковий auth-service?
+•	Як захистити доступ до Registry? (mTLS, ACL, JWT)
+
+⸻
+
+✅ 8. Інструменти з досвідом використання
+
+🎯 Senior має хоча б базовий продакшн-досвід з одним із:
+
+Інструмент	Що треба знати
+Consul	ACL, DNS, health checks, sync modes
+Eureka	Self-preservation mode, client cache
+Kubernetes	CoreDNS, headless services, SRV-записи
+Zookeeper	ZNode, ephemeral nodes, leader election
+
+
+⸻
+
+✅ 9. Класичні питання з інтерв’ю
+•	Поясни різницю між client-side і server-side discovery.
+•	Як ти реалізуєш zero-downtime deployment, якщо IP змінюється?
+•	Що буде, якщо один з інстансів сервісу не працює, але ще зареєстрований?
+•	Чим Kubernetes service discovery відрізняється від Eureka/Consul?
+
+⸻
+
+✅ 10. Тестове завдання або whiteboard:
+
+“Розроби систему, яка динамічно додає і видаляє інстанси сервісу при автоскейлінгу. Клієнти не повинні знати IP-адреси. Як будеш це реалізовувати?”
+
+⸻
+
+Хочеш — можу скласти для тебе повноцінний “Service Discovery Interview Pack”:
+•	20+ питань
+•	порівняльні таблиці
+•	cheat sheet
+•	mini-проекти для демонстрації знань (наприклад, Eureka + 2 мікросервіси)
+
+Готовий зробити прямо зараз.
 
