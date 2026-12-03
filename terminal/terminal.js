@@ -301,9 +301,9 @@
     else if (t.dataset.run) run(t.dataset.run);
     else if (t.dataset.cmd) run(t.dataset.cmd);
     else goto(decodeURIComponent(t.getAttribute("href").slice(1)));
-    if (!matchMedia("(max-width: 760px)").matches) cmd.focus({ preventScroll: true });
+    if (!matchMedia("(max-width: 900px)").matches) cmd.focus({ preventScroll: true });
   });
-  out.addEventListener("mouseup", () => { if (!getSelection().toString() && !matchMedia("(max-width: 760px)").matches) cmd.focus({ preventScroll: true }); });
+  out.addEventListener("mouseup", () => { if (!getSelection().toString() && !matchMedia("(max-width: 900px)").matches) cmd.focus({ preventScroll: true }); });
   const filesBtn = $("#files-btn");
   function closeTree() { treeEl.classList.remove("open"); filesBtn.setAttribute("aria-expanded", "false"); }
   filesBtn.addEventListener("click", (e) => { e.stopPropagation(); const o = treeEl.classList.toggle("open"); filesBtn.setAttribute("aria-expanded", String(o)); });
@@ -323,7 +323,7 @@
 <span class="c-muted">// ${files.length} notes${updated ? ", last update " + updated : ""}. Type</span> <span class="link" data-run="help">help</span><span class="c-muted">, try</span> <span class="link" data-run="tree">tree</span><span class="c-muted">,</span> <span class="link" data-run="quiz">quiz</span> <span class="c-muted">or click a file.</span>`);
     const id = decodeURIComponent(location.hash.slice(1));
     if (id && (owner.has(id) || byId.has(id))) goto(id); else { echo("ls"); C.ls([]); }
-    if (!matchMedia("(max-width: 760px)").matches) cmd.focus();
+    if (!matchMedia("(max-width: 900px)").matches) cmd.focus();
   }).catch((e) => {
     $("#stat").textContent = "offline";
     line(`<span class="c-red">failed to load book.html (${esc(e.message)})</span>\n<span class="c-muted">The plain book:</span> <a href="book.html">book.html</a>`);

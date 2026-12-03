@@ -109,7 +109,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .note .o, .note .ow { color: var(--red); }
 .note .err { color: var(--red); }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   body { font-size: 13px; }
   .main { grid-template-columns: minmax(0, 1fr); position: relative; }
   .tree { position: absolute; inset: 0 auto 0 0; width: 82%; max-width: 320px; background: var(--panel); z-index: 2; transform: translateX(-102%); transition: transform .2s; }
@@ -120,7 +120,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
   .out { padding: 12px 14px 8px; }
   .prompt-line { padding: 8px 14px; }
   .chips { display: flex; }
-  .banner { font-size: 8px; }
   .note { padding-left: 10px; }
 }
+@media (max-width: 600px) { .banner { font-size: 8px; } }
 @media (prefers-reduced-motion: reduce) { .tree { transition: none; } .note .flash { animation: none; } }
