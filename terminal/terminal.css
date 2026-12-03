@@ -59,7 +59,7 @@ button:hover { background: var(--hover); color: var(--bright); }
 mark { background: var(--mark); color: inherit; border-radius: 2px; }
 
 /* a note, printed by cat */
-.note { margin: 8px 0 18px; padding: 4px 0 4px 16px; border-left: 2px solid var(--line); max-width: 920px; }
+.note { margin: 8px 0 18px; padding: 4px 0 4px 16px; border-left: 2px solid var(--line); }
 .note .meta { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
 .note h1, .note h2, .note h3, .note h4, .note h5, .note h6 { color: var(--purple); font-size: 1em; font-weight: 700; margin: 1.4em 0 .4em; }
 .note .note-title { font-size: 1.25em; margin-top: .2em; }
@@ -81,8 +81,9 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .note th, .note td { border: 1px solid var(--line); padding: 4px 10px; text-align: left; vertical-align: top; }
 .note th, .note thead td { color: var(--yellow); background: var(--panel); }
 .note td p { margin: 0; }
-.note .imageblock { margin: 1em 0; }
-.note img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+.note .imageblock { margin: 1em 0; text-align: center; }
+.note .imageblock .content { display: flex; justify-content: center; }
+.note img { max-width: min(100%, 720px); height: auto; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
 .note .imageblock .title::before { content: "fig: "; }
 .note .admonitionblock { margin: 1em 0; }
 .note .admonitionblock table { display: table; border: 0; margin: 0; }
