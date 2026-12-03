@@ -74,6 +74,8 @@
                                 <toc/>
                                 <idprefix/>
                                 <idseparator>-</idseparator>
+                                <!-- every picture lives in book/source/imgs; the pages are written to the repository root -->
+                                <imagesdir>book/source/imgs/</imagesdir>
                             </attributes>
                         </configuration>
                     </execution>
