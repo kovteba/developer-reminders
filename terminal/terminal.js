@@ -11,7 +11,7 @@
   const owner = new Map();    // any element id inside a note -> node
   const files = [];           // every file node, in book order
   const hist = [];
-  let hIdx = 0, cwd = root, current = null, quizQ = null, questions = [], updated = "";
+  let pending = null, hIdx = 0, cwd = root, current = null, quizQ = null, questions = [], updated = "";
 
   // ---------- output helpers ----------
   function line(html, cls = "") {
@@ -45,8 +45,50 @@
     parent.kids.push(n);
     return n;
   }
-  function build(doc) {
-    const content = doc.querySelector("#content");
+  // The real file of every note: follow include:: from book/book.adoc (the site serves the .adoc sources too)
+  // and remember which file starts with which section anchor.
+  const norm = (p) => p.split("/").reduce((a, s) => (s === "..") ? a.slice(0, -1) : (s === "." || !s) ? a : [...a, s], []).join("/");
+  async function sourceMap() {
+    const map = new Map(), seen = new Set(), attrs = {};
+    async function walk(path) {
+      if (seen.has(path) || seen.size > 500) return;
+      seen.add(path);
+      const r = await fetch("book/" + path);
+      if (!r.ok) return;
+      const txt = await r.text();
+      for (const m of txt.matchAll(/(?:^|\[):([\w-]+):[ \t]*([^\]\n]*)/gm)) if (!(m[1] in attrs)) attrs[m[1]] = m[2].trim();
+      const lines = txt.split("\n"), hi = lines.findIndex((l) => /^={1,6} /.test(l));
+      for (let j = hi - 1; hi > 0 && j >= Math.max(0, hi - 3); j--) {
+        const a = lines[j].match(/^\[(?:#|\[)([\w-]+)/);
+        if (a) { map.set(a[1], path); break; }
+      }
+      const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+      const incs = [...txt.matchAll(/^include::([^\[]+\.adoc)\[/gm)].map((m) => m[1].replace(/\{([\w-]+)\}/g, (_, k) => attrs[k] ?? ""));
+      await Promise.all(incs.map((inc) => walk(norm(dir ? dir + "/" + inc : inc))));
+    }
+    await walk("book.adoc");
+    return map;
+  }
+  const headingOf = (s) => s.querySelector(":scope > h2, :scope > h3, :scope > h4, :scope > h5, :scope > h6");
+  function buildFromSources(doc, map) {
+    const isNote = (s) => { const h = headingOf(s); return h && map.has(h.id) && map.get(h.id).startsWith("source/"); };
+    const sects = [...doc.querySelectorAll("#content .sect1, #content .sect2, #content .sect3, #content .sect4, #content .sect5")].filter(isNote);
+    const base = (map.get(headingOf(sects[0]).id).match(/^source\/[^/]+\//) || [""])[0];
+    root.title = base;
+    for (const s of sects) {
+      const h = headingOf(s), parts = map.get(h.id).slice(base.length).split("/"), name = parts.pop();
+      let d = root;
+      for (const seg of parts) d = d.kids.find((k) => k.dir && k.name === seg) || addDir(d, seg, seg);
+      const el = s.cloneNode(true);
+      el.querySelectorAll(".sect2, .sect3, .sect4, .sect5").forEach((x) => { if (isNote(x)) x.remove(); });
+      addFile(d, el, h.id, slugTitle(titleOf(h)), name);
+    }
+  }
+  function build(doc, map) {
+    if (map && map.size > 2) buildFromSources(doc, map); else buildById(doc);
+    finish(doc);
+  }
+  function buildById(doc) {
     doc.querySelectorAll("#content .sect1").forEach((s1) => {
       const h2 = s1.querySelector(":scope > h2");
       const id = h2.id, title = slugTitle(titleOf(h2));
@@ -67,6 +109,8 @@
         } else addFile(d, s2, h3.id, slugTitle(titleOf(h3)));
       });
     });
+  }
+  function finish(doc) {
     // questions with an answer link become the quiz
     const qNode = files.find((f) => /question/i.test(f.id));
     if (qNode) qNode.el.querySelectorAll("li").forEach((li) => {
@@ -234,6 +278,10 @@
     see.className = "see";
     see.innerHTML = [prev && `← ${fileLink(prev, prev.name)}`, next && `${fileLink(next, next.name)} →`].filter(Boolean).join("   ·   ");
     art.appendChild(see);
+    // A note replaces what is on screen, so the screen always shows the file selected in the tree.
+    out.innerHTML = "";
+    echo(pending || "cat " + n.path.replace("~/notes/", ""));
+    pending = null;
     out.appendChild(art);
     history.replaceState(null, "", "#" + n.id);
     document.title = `${n.title} — dev-reminders`;
@@ -261,10 +309,20 @@
     hist.push(text); hIdx = hist.length;
     const [c, ...args] = text.split(/\s+/);
     const fn = C[c.toLowerCase()];
-    echo(text);
+    const opens = ["cat", "open", "less", "more", "answer", "next", "prev"].includes(c.toLowerCase());
+    if (!opens || !fn) echo(text);
     if (!fn) { line(`<span class="c-red">zsh: command not found: ${esc(c)}</span> <span class="c-muted">(try</span> <span class="link" data-run="help">help</span><span class="c-muted">)</span>`); scrollEnd(); return; }
+    const before = out.lastChild;
+    if (opens) pending = text;
     fn(args);
-    if (!out.lastElementChild.classList.contains("note")) scrollEnd();
+    if (pending) {   // nothing was opened (an error, a directory listing): put the command above its output
+      const d = document.createElement("div");
+      d.className = "ln echo";
+      d.innerHTML = `<span class="arrow">➜</span> <span class="cwd">${esc(cwd.path)}</span> ${esc(pending)}`;
+      out.insertBefore(d, before ? before.nextSibling : out.firstChild);
+      pending = null;
+    }
+    if (!out.lastElementChild || !out.lastElementChild.classList.contains("note")) scrollEnd();
   }
 
   function complete() {
@@ -301,9 +359,9 @@
     else if (t.dataset.run) run(t.dataset.run);
     else if (t.dataset.cmd) run(t.dataset.cmd);
     else goto(decodeURIComponent(t.getAttribute("href").slice(1)));
-    if (!matchMedia("(max-width: 760px)").matches) cmd.focus({ preventScroll: true });
+    if (!matchMedia("(max-width: 900px)").matches) cmd.focus({ preventScroll: true });
   });
-  out.addEventListener("mouseup", () => { if (!getSelection().toString() && !matchMedia("(max-width: 760px)").matches) cmd.focus({ preventScroll: true }); });
+  out.addEventListener("mouseup", () => { if (!getSelection().toString() && !matchMedia("(max-width: 900px)").matches) cmd.focus({ preventScroll: true }); });
   const filesBtn = $("#files-btn");
   function closeTree() { treeEl.classList.remove("open"); filesBtn.setAttribute("aria-expanded", "false"); }
   filesBtn.addEventListener("click", (e) => { e.stopPropagation(); const o = treeEl.classList.toggle("open"); filesBtn.setAttribute("aria-expanded", String(o)); });
@@ -316,14 +374,15 @@
 | | | |  _|  \ \ / /_____| |_) |  _| | |\/| || ||  \| | | | |  _| | |_) \___ \
 | |_| | |___  \ V /_____|  _ <| |___| |  | || || |\  | |_| | |___|  _ < ___) |
 |____/|_____|  \_/      |_| \_\_____|_|  |_|___|_| \_|____/|_____|_| \_\____/`;
-  fetch("book.html").then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((html) => {
-    build(new DOMParser().parseFromString(html, "text/html"));
+  const sources = sourceMap().catch(() => null);
+  fetch("book.html").then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(async (html) => {
+    build(new DOMParser().parseFromString(html, "text/html"), await sources);
     const b = document.createElement("pre"); b.className = "banner"; b.textContent = BANNER.slice(1); out.appendChild(b);
     line(`<span class="c-muted">// Java developer notes: architecture, Java, DevOps — those worth remembering</span>
 <span class="c-muted">// ${files.length} notes${updated ? ", last update " + updated : ""}. Type</span> <span class="link" data-run="help">help</span><span class="c-muted">, try</span> <span class="link" data-run="tree">tree</span><span class="c-muted">,</span> <span class="link" data-run="quiz">quiz</span> <span class="c-muted">or click a file.</span>`);
     const id = decodeURIComponent(location.hash.slice(1));
     if (id && (owner.has(id) || byId.has(id))) goto(id); else { echo("ls"); C.ls([]); }
-    if (!matchMedia("(max-width: 760px)").matches) cmd.focus();
+    if (!matchMedia("(max-width: 900px)").matches) cmd.focus();
   }).catch((e) => {
     $("#stat").textContent = "offline";
     line(`<span class="c-red">failed to load book.html (${esc(e.message)})</span>\n<span class="c-muted">The plain book:</span> <a href="book.html">book.html</a>`);

@@ -59,7 +59,7 @@ button:hover { background: var(--hover); color: var(--bright); }
 mark { background: var(--mark); color: inherit; border-radius: 2px; }
 
 /* a note, printed by cat */
-.note { margin: 8px 0 18px; padding: 4px 0 4px 16px; border-left: 2px solid var(--line); }
+article.note { margin: 8px 0 18px; padding: 4px 0 4px 16px; border-left: 2px solid var(--line); }
 .note .meta { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
 .note h1, .note h2, .note h3, .note h4, .note h5, .note h6 { color: var(--purple); font-size: 1em; font-weight: 700; margin: 1.4em 0 .4em; }
 .note .note-title { font-size: 1.25em; margin-top: .2em; }
@@ -109,7 +109,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .note .o, .note .ow { color: var(--red); }
 .note .err { color: var(--red); }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   body { font-size: 13px; }
   .main { grid-template-columns: minmax(0, 1fr); position: relative; }
   .tree { position: absolute; inset: 0 auto 0 0; width: 82%; max-width: 320px; background: var(--panel); z-index: 2; transform: translateX(-102%); transition: transform .2s; }
@@ -120,7 +120,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; }
   .out { padding: 12px 14px 8px; }
   .prompt-line { padding: 8px 14px; }
   .chips { display: flex; }
-  .banner { font-size: 8px; }
-  .note { padding-left: 10px; }
+  article.note { padding-left: 10px; }
 }
+@media (max-width: 600px) { .banner { font-size: 8px; } }
 @media (prefers-reduced-motion: reduce) { .tree { transition: none; } .note .flash { animation: none; } }
