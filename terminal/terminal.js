@@ -131,9 +131,46 @@
       if (k.dir) return `<button class="node dir" style="padding-left:${pad}px" data-toggle="${esc(k.path)}" title="${esc(k.title)}">${k.kids.length > 8 ? "▸" : "▾"} ${esc(k.name)}/</button><div class="kids${k.kids.length > 8 ? " closed" : ""}" data-kids="${esc(k.path)}">${walk(k, depth + 1)}</div>`;
       return `<button class="node" style="padding-left:${pad}px" data-open="${esc(k.id)}" title="${esc(k.title)}">${esc(k.name)}</button>`;
     }).join("");
-    treeEl.innerHTML = `<button class="node root" data-cd="~/notes">~/notes</button>` + walk(root, 0)
-      + `<div style="padding:14px 14px 0" class="c-muted">────────<br><a href="book.html">book.html</a> — plain book<br><a href="https://github.com/kovteba/developer-reminders">github</a></div>`;
+    treeEl.innerHTML = `<div class="tree-list"><button class="node root" data-cd="~/notes">~/notes</button>${walk(root, 0)}</div>
+      <div class="tree-foot">
+        <a href="book.html" title="The whole book as one page, with pictures">book.html</a><a href="https://github.com/kovteba/developer-reminders">github</a>
+        <button class="gear" id="gear" aria-label="Settings" aria-expanded="false" aria-controls="settings" title="Settings">⚙</button>
+        <div class="settings" id="settings" hidden>
+          <div class="h">SETTINGS</div>
+          <label><input type="checkbox" id="set-images"> Картинки в нотатках</label>
+          <label><input type="checkbox" id="set-light"> Світла тема</label>
+        </div>
+      </div>`;
+    syncSettings();
   }
+  // ---------- settings (bottom left): pictures are off by default; book.html always has them ----------
+  function setImages(on) {
+    document.documentElement.classList.toggle("no-images", !on);
+    try { localStorage.setItem("dr-images", on ? "on" : "off"); } catch (e) {}
+    syncSettings();
+  }
+  function setTheme(t) {
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem("dr-theme", t); } catch (e) {}
+    syncSettings();
+  }
+  function syncSettings() {
+    const im = $("#set-images"), lt = $("#set-light");
+    if (im) im.checked = !document.documentElement.classList.contains("no-images");
+    if (lt) lt.checked = document.documentElement.dataset.theme === "light";
+  }
+  treeEl.addEventListener("change", (e) => {
+    if (e.target.id === "set-images") setImages(e.target.checked);
+    if (e.target.id === "set-light") setTheme(e.target.checked ? "light" : "dark");
+  });
+  function toggleSettings(open) {
+    const p = $("#settings"), g = $("#gear");
+    if (!p) return;
+    const o = open ?? p.hidden;
+    p.hidden = !o; g.setAttribute("aria-expanded", String(o));
+  }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggleSettings(false); });
+
   function markTree() {
     treeEl.querySelectorAll(".node[data-open]").forEach((b) => b.classList.toggle("on", current && b.dataset.open === current.id));
     const on = treeEl.querySelector(".node.on");
@@ -182,6 +219,7 @@
   <span class="c-yellow">grep</span> &lt;слово&gt;   пошук по всіх нотатках (<span class="link" data-run="grep кворум">grep кворум</span>)
   <span class="c-yellow">quiz</span>           питання зі співбесіди · <span class="c-yellow">answer</span> — відповідь
   <span class="c-yellow">next</span> / <span class="c-yellow">prev</span>    наступна / попередня нотатка
+  <span class="c-yellow">images</span> [on|off] картинки в нотатках (за замовчуванням вимкнені; ⚙ внизу зліва)
   <span class="c-yellow">history</span>  <span class="c-yellow">clear</span>  <span class="c-yellow">theme</span> [light|dark]  <span class="c-yellow">book</span>  <span class="c-yellow">whoami</span>
 
 <span class="c-muted">Tab — доповнення, ↑ ↓ — історія. Кліки по файлах теж працюють.</span>`);
@@ -247,9 +285,13 @@
     theme(args) {
       const cur = document.documentElement.dataset.theme || "dark";
       const t = args[0] === "light" || args[0] === "dark" ? args[0] : cur === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = t;
-      try { localStorage.setItem("dr-theme", t); } catch (e) {}
+      setTheme(t);
       line(`<span class="c-muted">theme: ${t}</span>`);
+    },
+    images(args) {
+      const on = args[0] === "on" ? true : args[0] === "off" ? false : document.documentElement.classList.contains("no-images");
+      setImages(on);
+      line(`<span class="c-muted">images: ${on ? "on" : "off"}</span>${on ? "" : ' <span class="c-muted">(the plain</span> <a href="book.html">book.html</a> <span class="c-muted">always has them)</span>'}`);
     },
     book() { line(`<span class="c-muted">opening the plain book…</span> <a href="book.html">book.html</a>`); location.href = "book.html"; },
     whoami() { line(`Dima Kovteba — Java developer.\nЦі нотатки — те, що варто пам'ятати: архітектура, Java, DevOps, питання зі співбесід.\n<a href="https://github.com/kovteba/developer-reminders">github.com/kovteba/developer-reminders</a>`); },
@@ -350,6 +392,8 @@
     else if (e.key === "l" && e.ctrlKey) { e.preventDefault(); C.clear(); }
   });
   document.addEventListener("click", (e) => {
+    if (e.target.closest("#gear")) { toggleSettings(); return; }
+    if (!e.target.closest("#settings")) toggleSettings(false);
     const t = e.target.closest("[data-open],[data-cd],[data-run],[data-toggle],[data-cmd],a[href^='#']");
     if (!t) return;
     if (t.dataset.toggle) { const k = treeEl.querySelector(`[data-kids="${CSS.escape(t.dataset.toggle)}"]`); k.classList.toggle("closed"); t.textContent = (k.classList.contains("closed") ? "▸ " : "▾ ") + t.textContent.slice(2); return; }
