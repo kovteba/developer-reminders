@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dev-reminders — Java Developer Notes</title>
+<meta name="description" content="Developer notes on Java, architecture and DevOps, browsed like a terminal: ls, cd, cat, grep, quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="terminal/terminal.css?v=2">
+<script>try{var t=localStorage.getItem('dr-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<div class="win">
+  <header class="bar">
+    <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+    <span class="title">kovteba@dev-reminders: <span id="bar-cwd">~/notes</span> — zsh</span>
+    <button class="files-btn" id="files-btn" aria-label="Files" aria-expanded="false">☰ files</button>
+    <span class="stat" id="stat">loading…</span>
+  </header>
+  <div class="main">
+    <nav class="tree" id="tree" aria-label="Notes"></nav>
+    <section class="term" id="term" aria-live="polite">
+      <div id="out" class="out"></div>
+      <form id="form" class="prompt-line" autocomplete="off">
+        <span class="ps1"><span class="arrow">➜</span> <span class="cwd" id="ps-cwd">~/notes</span></span>
+        <input id="cmd" class="cmd" aria-label="Command" spellcheck="false" autocapitalize="off" placeholder="help">
+      </form>
+      <div class="chips" id="chips">
+        <button data-cmd="help">help</button><button data-cmd="ls">ls</button><button data-cmd="tree">tree</button><button data-cmd="quiz">quiz</button><button data-cmd="cd ..">cd ..</button>
+      </div>
+    </section>
+  </div>
+</div>
+<noscript><p style="padding:16px">This page needs JavaScript. The plain book: <a href="book.html">book.html</a></p></noscript>
+<script src="terminal/terminal.js?v=2"></script>
+</body>
+</html>
